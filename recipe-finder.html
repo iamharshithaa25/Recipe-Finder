@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pantry — Recipe Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #FAF3E3;
+    --paper-shade: #F1E7CF;
+    --ink: #1E3A2F;
+    --ink-soft: #4A5F52;
+    --mustard: #D9A404;
+    --brick: #A8442B;
+    --sage: #8FA98C;
+    --line: rgba(30,58,47,0.18);
+    --card-radius: 3px;
+    --shadow: 0 1px 0 rgba(30,58,47,0.06), 0 8px 20px -12px rgba(30,58,47,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 34px / 100% 35px,
+      var(--paper);
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 28px 90px;}
+
+  /* ---------- Header ---------- */
+  .catalog-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--brick);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .catalog-label::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--line);
+  }
+  header.hero{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:30px;
+    padding-bottom:26px;
+    border-bottom:2px solid var(--ink);
+    margin-bottom:30px;
+    flex-wrap:wrap;
+  }
+  h1.title{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(48px, 8vw, 92px);
+    line-height:0.86;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  h1.title em{
+    font-style:italic;
+    font-weight:500;
+    color:var(--brick);
+  }
+  .hero-sub{
+    max-width:320px;
+    font-size:15px;
+    line-height:1.55;
+    color:var(--ink-soft);
+    padding-bottom:6px;
+  }
+
+  /* ---------- Punch list / search ---------- */
+  .pantry-box{
+    background:var(--paper-shade);
+    border:1.5px solid var(--ink);
+    border-radius:var(--card-radius);
+    padding:22px 24px;
+    margin-bottom:26px;
+    position:relative;
+  }
+  .pantry-box::before{
+    content:"";
+    position:absolute;
+    left:14px; top:0; bottom:0;
+    width:1px;
+    background:var(--brick);
+    opacity:.35;
+  }
+  .pantry-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    color:var(--ink-soft);
+    margin:0 0 12px 0;
+  }
+  .pantry-input-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  #ingredientInput{
+    flex:1;
+    min-width:200px;
+    background:transparent;
+    border:none;
+    border-bottom:1.5px dashed var(--sage);
+    font-family:'Work Sans', sans-serif;
+    font-size:17px;
+    padding:6px 4px;
+    color:var(--ink);
+    outline:none;
+  }
+  #ingredientInput:focus{border-bottom-color:var(--brick);}
+  #ingredientInput::placeholder{color:#9aa89c;}
+  .add-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    padding:9px 16px;
+    border-radius:2px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .add-btn:hover{background:var(--brick);}
+  .chip-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:16px;
+    min-height:14px;
+  }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--paper);
+    border:1px solid var(--ink);
+    border-radius:100px;
+    padding:6px 8px 6px 14px;
+    font-size:13.5px;
+    font-family:'Work Sans',sans-serif;
+    animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:scale(.85);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .chip button{
+    border:none;
+    background:var(--ink);
+    color:var(--paper);
+    width:18px;height:18px;
+    border-radius:50%;
+    font-size:12px;
+    line-height:1;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .chip button:hover{background:var(--brick);}
+  .chip-empty-hint{
+    font-size:13px;
+    color:#9aa89c;
+    font-style:italic;
+  }
+
+  /* ---------- Filters ---------- */
+  .filter-bar{
+    display:flex;
+    gap:22px;
+    flex-wrap:wrap;
+    align-items:center;
+    margin-bottom:30px;
+    padding-bottom:18px;
+    border-bottom:1px solid var(--line);
+  }
+  .filter-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .filter-group .g-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:var(--ink-soft);
+    margin-right:2px;
+  }
+  .pill{
+    font-family:'Work Sans',sans-serif;
+    font-size:13px;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    padding:6px 13px;
+    border-radius:100px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .pill:hover{border-color:var(--ink);color:var(--ink);}
+  .pill.active{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:var(--paper);
+  }
+  .sort-select{
+    margin-left:auto;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    background:transparent;
+    border:1px solid var(--ink);
+    color:var(--ink);
+    padding:7px 10px;
+    border-radius:2px;
+    cursor:pointer;
+  }
+
+  .result-count{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    margin-bottom:16px;
+  }
+  .result-count b{color:var(--brick);}
+
+  /* ---------- Grid & cards ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(258px,1fr));
+    gap:22px;
+  }
+  .card{
+    background:var(--paper);
+    border:1.5px solid var(--ink);
+    border-radius:var(--card-radius);
+    padding:18px 18px 16px;
+    position:relative;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:transform .18s ease, box-shadow .18s ease;
+    display:flex;
+    flex-direction:column;
+    min-height:280px;
+  }
+  .card:hover{transform:translateY(-4px) rotate(-0.3deg);}
+  .card:nth-child(even):hover{transform:translateY(-4px) rotate(0.3deg);}
+  .punch{
+    position:absolute;
+    top:14px; left:14px;
+    width:11px;height:11px;
+    border-radius:50%;
+    background:var(--paper-shade);
+    border:1.5px solid var(--ink);
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:6px;
+    padding-left:22px;
+  }
+  .card-id{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:var(--sage);
+    letter-spacing:.08em;
+  }
+  .card-icon{
+    width:64px;height:64px;
+    margin:6px auto 10px;
+    color:var(--ink);
+  }
+  .card-icon svg{width:100%;height:100%;}
+  .card h3{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:21px;
+    line-height:1.15;
+    margin:0 0 6px;
+    text-align:center;
+  }
+  .card-meta{
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    margin-bottom:12px;
+  }
+  .card-tags{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    justify-content:center;
+    margin-bottom:14px;
+  }
+  .tag{
+    font-size:10.5px;
+    font-family:'Work Sans',sans-serif;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    padding:2px 8px;
+    border-radius:100px;
+  }
+  .match-ribbon{
+    margin-top:auto;
+    border-top:1px dashed var(--sage);
+    padding-top:10px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-align:center;
+    letter-spacing:.03em;
+  }
+  .match-ribbon.full{color:var(--brick);font-weight:600;}
+  .match-ribbon.partial{color:var(--ink-soft);}
+  .match-ribbon.none{color:#b9bdb2;}
+
+  .empty-state{
+    grid-column:1/-1;
+    text-align:center;
+    padding:70px 20px;
+    border:1.5px dashed var(--sage);
+    border-radius:var(--card-radius);
+  }
+  .empty-state svg{width:70px;height:70px;color:var(--sage);margin-bottom:14px;}
+  .empty-state h3{font-family:'Fraunces',serif;font-size:24px;margin:0 0 6px;}
+  .empty-state p{color:var(--ink-soft);font-size:14px;margin:0;}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(30,58,47,0.45);
+    backdrop-filter:blur(2px);
+    display:none;
+    align-items:flex-start;
+    justify-content:center;
+    padding:40px 20px;
+    overflow-y:auto;
+    z-index:50;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    background:var(--paper);
+    border:2px solid var(--ink);
+    border-radius:4px;
+    max-width:620px;
+    width:100%;
+    padding:34px 34px 30px;
+    position:relative;
+    animation:rise .2s ease;
+  }
+  @keyframes rise{from{transform:translateY(16px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .modal-close{
+    position:absolute;
+    top:18px;right:18px;
+    width:30px;height:30px;
+    border-radius:50%;
+    border:1.5px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    font-size:16px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .modal-close:hover{background:var(--ink);color:var(--paper);}
+  .modal-head{display:flex;gap:18px;align-items:center;margin-bottom:6px;}
+  .modal-icon{width:56px;height:56px;flex:none;color:var(--ink);}
+  .modal-icon svg{width:100%;height:100%;}
+  .modal h2{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:32px;
+    margin:0;
+    line-height:1.05;
+  }
+  .modal-meta{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    margin:6px 0 22px;
+  }
+  .modal-cols{display:grid;grid-template-columns:1fr 1.3fr;gap:28px;}
+  @media (max-width:560px){.modal-cols{grid-template-columns:1fr;}}
+  .modal h4{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:var(--brick);
+    margin:0 0 12px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:6px;
+  }
+  .ing-list{list-style:none;margin:0;padding:0;}
+  .ing-list li{
+    font-size:14px;
+    padding:5px 0;
+    display:flex;
+    align-items:center;
+    gap:9px;
+    border-bottom:1px dotted var(--line);
+  }
+  .ing-list li.have{color:var(--ink);font-weight:500;}
+  .ing-list li.missing{color:#9aa89c;}
+  .dot{width:7px;height:7px;border-radius:50%;flex:none;}
+  .dot.have{background:var(--brick);}
+  .dot.missing{background:var(--line);}
+  .steps{list-style:none;margin:0;padding:0;counter-reset:step;}
+  .steps li{
+    counter-increment:step;
+    font-size:14px;
+    line-height:1.55;
+    padding:0 0 14px 34px;
+    position:relative;
+    color:var(--ink-soft);
+  }
+  .steps li::before{
+    content:counter(step);
+    position:absolute;
+    left:0;top:-1px;
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:16px;
+    color:var(--brick);
+    width:24px;height:24px;
+    border:1.5px solid var(--brick);
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  footer{
+    margin-top:60px;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- Icon library -->
+<svg width="0" height="0" style="position:absolute">
+<defs>
+<g id="ic-bowl" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 30c0 12 9 20 20 20s20-8 20-20"/>
+  <path d="M4 30h44"/>
+  <path d="M16 30c1-8 6-14 10-16"/>
+  <circle cx="30" cy="16" r="3"/>
+</g>
+<g id="ic-taco" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M8 34a22 14 0 0 1 44 0"/>
+  <path d="M10 34c5 6 35 6 40 0"/>
+  <path d="M18 30l3 8M28 27l1 10M38 30l-3 8"/>
+</g>
+<g id="ic-salad" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="30" cy="38" rx="24" ry="8"/>
+  <path d="M10 36c2-16 12-24 20-24s18 8 20 24"/>
+  <path d="M22 22c3-4 4-8 3-12M34 20c-1-5 0-9 2-12M28 26c0-6-2-10-5-13"/>
+</g>
+<g id="ic-pizza" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M30 8 8 46h44L30 8z"/>
+  <path d="M30 8v38M17 30l26 0"/>
+  <circle cx="24" cy="24" r="1.6" fill="currentColor"/>
+  <circle cx="34" cy="20" r="1.6" fill="currentColor"/>
+  <circle cx="27" cy="35" r="1.6" fill="currentColor"/>
+  <circle cx="35" cy="34" r="1.6" fill="currentColor"/>
+</g>
+<g id="ic-dumpling" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M8 26c0-8 10-14 22-14s22 6 22 14c0 10-10 18-22 18S8 36 8 26z"/>
+  <path d="M18 20c3-1 6 1 6 1M26 17c3-1 7 0 8 2M38 20c2 0 4 1 5 3"/>
+</g>
+<g id="ic-pot" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 24h40l-3 20a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3L10 24z"/>
+  <path d="M6 24h48M18 24c0-8 4-14 12-14s12 6 12 14"/>
+  <path d="M22 18c1-3 3-4 3-4M35 18c-1-3-3-4-3-4"/>
+</g>
+<g id="ic-sandwich" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 24 30 10l24 14"/>
+  <path d="M8 24h44l-4 20H12L8 24z"/>
+  <path d="M10 24c4 4 8-4 12 0s8-4 12 0 8-4 12 0"/>
+</g>
+<g id="ic-pancake" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="30" cy="36" rx="20" ry="5"/>
+  <ellipse cx="30" cy="29" rx="18" ry="4.5"/>
+  <ellipse cx="30" cy="22.5" rx="16" ry="4"/>
+  <path d="M22 16c4-6 12-6 14 0-2 2-12 2-14 0z"/>
+  <path d="M34 12c2-2 5-1 5 1M38 12c1 2-1 4-3 3"/>
+</g>
+<g id="ic-noodles" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 30c0 12 9 20 24 20s24-8 24-20"/>
+  <path d="M4 30h52"/>
+  <path d="M14 30c2-6 3-10 1-16M24 30c1-7 3-11 0-17M34 30c-1-7 1-11 3-17M44 30c-2-6 0-10 2-16"/>
+</g>
+<g id="ic-curry" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="30" cy="32" rx="22" ry="9"/>
+  <path d="M8 32c0 9 10 15 22 15s22-6 22-15"/>
+  <path d="M20 23c-2-4-1-8 1-10M30 21c0-4 1-8 4-10M40 23c2-4 2-8 0-10"/>
+</g>
+<g id="ic-skewer" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 30h48"/>
+  <rect x="12" y="22" width="9" height="16" rx="3"/>
+  <circle cx="30" cy="30" r="7"/>
+  <rect x="39" y="22" width="9" height="16" rx="3"/>
+</g>
+</defs>
+</svg>
+
+<div class="wrap">
+
+  <div class="catalog-label">Card Catalog — Kitchen Edition</div>
+
+  <header class="hero">
+    <h1 class="title">PAN<em>try</em></h1>
+    <p class="hero-sub">Type what's sitting in your fridge. We'll pull the recipe cards that use it — no wasted trips to the store.</p>
+  </header>
+
+  <div class="pantry-box">
+    <p class="pantry-label">What do you have on hand?</p>
+    <div class="pantry-input-row">
+      <input type="text" id="ingredientInput" placeholder="e.g. tomato, garlic, rice…" autocomplete="off">
+      <button class="add-btn" id="addBtn">Add to list</button>
+    </div>
+    <div class="chip-row" id="chipRow">
+      <span class="chip-empty-hint">Your pantry is empty — add an ingredient, or just browse every card below.</span>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="filter-group">
+      <span class="g-label">Cuisine</span>
+      <button class="pill active" data-filter="cuisine" data-value="all">All</button>
+      <button class="pill" data-filter="cuisine" data-value="Indian">Indian</button>
+      <button class="pill" data-filter="cuisine" data-value="Italian">Italian</button>
+      <button class="pill" data-filter="cuisine" data-value="Mexican">Mexican</button>
+      <button class="pill" data-filter="cuisine" data-value="East Asian">East Asian</button>
+      <button class="pill" data-filter="cuisine" data-value="American">American</button>
+    </div>
+    <div class="filter-group">
+      <span class="g-label">Diet</span>
+      <button class="pill active" data-filter="diet" data-value="all">All</button>
+      <button class="pill" data-filter="diet" data-value="Veg">Veg</button>
+      <button class="pill" data-filter="diet" data-value="Non-Veg">Non-Veg</button>
+      <button class="pill" data-filter="diet" data-value="Vegan">Vegan</button>
+    </div>
+    <select class="sort-select" id="sortSelect">
+      <option value="match">Sort: best match</option>
+      <option value="time">Sort: quickest first</option>
+      <option value="az">Sort: A–Z</option>
+    </select>
+  </div>
+
+  <p class="result-count" id="resultCount"></p>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <span>Final Year Project — Recipe Finder UI</span>
+    <span id="totalCount"></span>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+const RECIPES = [
+  {
+    id: "001", name: "Garlic Tomato Rasam Rice Bowl", icon: "ic-bowl",
+    cuisine: "Indian", diet: "Vegan", time: 25, servings: 2,
+    tags: ["Comfort", "One-pot", "Spicy"],
+    ingredients: ["Rice","Tomato","Garlic","Cumin seeds","Curry leaves","Black pepper","Turmeric","Salt"],
+    steps: [
+      "Cook rice and set aside, fluffed with a fork.",
+      "Heat oil, crackle cumin seeds and curry leaves.",
+      "Add crushed garlic, sauté until fragrant.",
+      "Add chopped tomato, turmeric, and pepper; simmer until pulpy.",
+      "Add 2 cups water, salt, and simmer 10 minutes.",
+      "Pour hot over rice and serve."
+    ]
+  },
+  {
+    id: "002", name: "Weeknight Garlic Butter Pasta", icon: "ic-noodles",
+    cuisine: "Italian", diet: "Veg", time: 20, servings: 2,
+    tags: ["Quick", "Creamy"],
+    ingredients: ["Pasta","Garlic","Butter","Parmesan","Black pepper","Parsley","Salt"],
+    steps: [
+      "Boil pasta in salted water until al dente; reserve a cup of the water.",
+      "Melt butter in a pan, add sliced garlic, cook until golden.",
+      "Toss in the pasta with a splash of the reserved water.",
+      "Stir in parmesan until glossy.",
+      "Finish with cracked pepper and chopped parsley."
+    ]
+  },
+  {
+    id: "003", name: "Charred Corn & Black Bean Tacos", icon: "ic-taco",
+    cuisine: "Mexican", diet: "Vegan", time: 30, servings: 3,
+    tags: ["Fresh", "Handheld"],
+    ingredients: ["Corn tortillas","Black beans","Corn","Onion","Lime","Cilantro","Chili powder","Avocado"],
+    steps: [
+      "Char corn kernels in a dry hot pan until spotted.",
+      "Warm black beans with chili powder and a pinch of salt.",
+      "Dice onion and avocado, chop cilantro.",
+      "Warm tortillas over open flame or a pan.",
+      "Assemble: beans, corn, avocado, onion, cilantro, lime squeeze."
+    ]
+  },
+  {
+    id: "004", name: "Blistered Tomato & Basil Pizza", icon: "ic-pizza",
+    cuisine: "Italian", diet: "Veg", time: 35, servings: 2,
+    tags: ["Baked", "Weekend"],
+    ingredients: ["Pizza dough","Tomato","Mozzarella","Basil","Olive oil","Garlic","Salt"],
+    steps: [
+      "Preheat oven to its highest setting with a tray inside.",
+      "Roll out dough on a floured surface.",
+      "Rub with crushed garlic and olive oil.",
+      "Top with torn mozzarella and halved tomatoes.",
+      "Bake 10–12 minutes until blistered.",
+      "Finish with fresh basil and a drizzle of oil."
+    ]
+  },
+  {
+    id: "005", name: "Ginger Scallion Steamed Dumplings", icon: "ic-dumpling",
+    cuisine: "East Asian", diet: "Non-Veg", time: 45, servings: 4,
+    tags: ["Steamed", "Weekend project"],
+    ingredients: ["Dumpling wrappers","Ground pork","Ginger","Scallion","Soy sauce","Sesame oil","Garlic"],
+    steps: [
+      "Mix pork with minced ginger, garlic, scallion, soy sauce, and sesame oil.",
+      "Place a spoon of filling in each wrapper.",
+      "Pleat and seal the edges firmly.",
+      "Steam over boiling water for 10–12 minutes.",
+      "Serve with a soy-vinegar dip."
+    ]
+  },
+  {
+    id: "006", name: "Coconut Vegetable Curry", icon: "ic-curry",
+    cuisine: "Indian", diet: "Vegan", time: 30, servings: 3,
+    tags: ["Comfort", "One-pot"],
+    ingredients: ["Coconut milk","Mixed vegetables","Onion","Garlic","Ginger","Turmeric","Chili powder","Rice"],
+    steps: [
+      "Sauté chopped onion until golden.",
+      "Add ginger-garlic paste, cook 1 minute.",
+      "Stir in turmeric and chili powder.",
+      "Add vegetables and coconut milk, simmer 15 minutes.",
+      "Season with salt and serve over rice."
+    ]
+  },
+  {
+    id: "007", name: "Herb Grilled Chicken Skewers", icon: "ic-skewer",
+    cuisine: "American", diet: "Non-Veg", time: 40, servings: 3,
+    tags: ["Grilled", "High-protein"],
+    ingredients: ["Chicken breast","Bell pepper","Onion","Olive oil","Lemon","Garlic","Oregano","Salt"],
+    steps: [
+      "Cube chicken and marinate with oil, lemon, garlic, oregano, and salt for 20 minutes.",
+      "Thread chicken, pepper, and onion onto skewers.",
+      "Grill or pan-sear, turning occasionally, 12–15 minutes.",
+      "Rest 3 minutes before serving."
+    ]
+  },
+  {
+    id: "008", name: "Crisp Garden Salad with Lemon Dressing", icon: "ic-salad",
+    cuisine: "American", diet: "Vegan", time: 15, servings: 2,
+    tags: ["Fresh", "No-cook"],
+    ingredients: ["Lettuce","Cucumber","Tomato","Onion","Lemon","Olive oil","Salt","Black pepper"],
+    steps: [
+      "Wash and tear lettuce into a bowl.",
+      "Slice cucumber, tomato, and onion thin.",
+      "Whisk lemon juice, olive oil, salt, and pepper.",
+      "Toss everything together just before serving."
+    ]
+  },
+  {
+    id: "009", name: "Fluffy Buttermilk Pancakes", icon: "ic-pancake",
+    cuisine: "American", diet: "Veg", time: 25, servings: 3,
+    tags: ["Breakfast", "Sweet"],
+    ingredients: ["Flour","Buttermilk","Egg","Butter","Sugar","Baking powder","Salt"],
+    steps: [
+      "Whisk dry ingredients together in a bowl.",
+      "In another bowl, whisk buttermilk, egg, and melted butter.",
+      "Combine wet and dry until just mixed — a few lumps are fine.",
+      "Cook spoonfuls on a buttered griddle until bubbles form, then flip.",
+      "Serve warm with butter."
+    ]
+  },
+  {
+    id: "010", name: "Toasted Veggie Club Sandwich", icon: "ic-sandwich",
+    cuisine: "American", diet: "Veg", time: 15, servings: 1,
+    tags: ["Quick", "Handheld"],
+    ingredients: ["Bread","Lettuce","Tomato","Cucumber","Cheese","Butter","Black pepper"],
+    steps: [
+      "Butter each slice of bread lightly.",
+      "Toast bread until golden on a hot pan.",
+      "Layer cheese, lettuce, tomato, and cucumber.",
+      "Season with pepper, close, and press slightly.",
+      "Slice diagonally and serve."
+    ]
+  },
+  {
+    id: "011", name: "Spiced Lentil & Spinach Soup", icon: "ic-pot",
+    cuisine: "Indian", diet: "Vegan", time: 35, servings: 3,
+    tags: ["Comfort", "One-pot", "High-protein"],
+    ingredients: ["Lentils","Spinach","Onion","Garlic","Cumin seeds","Turmeric","Tomato","Salt"],
+    steps: [
+      "Rinse lentils and boil with turmeric until soft.",
+      "In a separate pan, crackle cumin seeds in oil.",
+      "Add chopped onion and garlic, sauté until soft.",
+      "Stir in tomato, cook until pulpy.",
+      "Add cooked lentils and spinach, simmer 10 minutes.",
+      "Season with salt and serve hot."
+    ]
+  },
+  {
+    id: "012", name: "Sesame Ginger Stir-Fried Noodles", icon: "ic-noodles",
+    cuisine: "East Asian", diet: "Vegan", time: 20, servings: 2,
+    tags: ["Quick", "Weeknight"],
+    ingredients: ["Noodles","Bell pepper","Carrot","Garlic","Ginger","Soy sauce","Sesame oil","Scallion"],
+    steps: [
+      "Boil noodles until just tender; drain.",
+      "Heat sesame oil, add garlic and ginger, sauté briefly.",
+      "Add sliced pepper and carrot, stir-fry on high heat.",
+      "Toss in noodles and soy sauce, stir-fry 2 minutes.",
+      "Top with scallion and serve immediately."
+    ]
+  }
+];
+
+let pantry = [];
+let activeCuisine = "all";
+let activeDiet = "all";
+let sortMode = "match";
+
+const chipRow = document.getElementById("chipRow");
+const grid = document.getElementById("grid");
+const resultCount = document.getElementById("resultCount");
+const totalCount = document.getElementById("totalCount");
+const input = document.getElementById("ingredientInput");
+
+totalCount.textContent = RECIPES.length + " cards in the catalog";
+
+function norm(s){ return s.trim().toLowerCase(); }
+
+function addIngredient(){
+  const val = input.value.trim();
+  if(!val) return;
+  const n = norm(val);
+  if(!pantry.some(p => norm(p) === n)){
+    pantry.push(val);
+    render();
+  }
+  input.value = "";
+  input.focus();
+}
+
+document.getElementById("addBtn").addEventListener("click", addIngredient);
+input.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); addIngredient(); }});
+
+function removeIngredient(i){
+  pantry.splice(i,1);
+  render();
+}
+
+document.querySelectorAll('.pill[data-filter="cuisine"]').forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll('.pill[data-filter="cuisine"]').forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    activeCuisine = btn.dataset.value;
+    render();
+  });
+});
+document.querySelectorAll('.pill[data-filter="diet"]').forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll('.pill[data-filter="diet"]').forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    activeDiet = btn.dataset.value;
+    render();
+  });
+});
+document.getElementById("sortSelect").addEventListener("change", e=>{
+  sortMode = e.target.value;
+  render();
+});
+
+function matchInfo(recipe){
+  if(pantry.length === 0) return {count:0, total:recipe.ingredients.length, has:[]};
+  const have = recipe.ingredients.filter(ing =>
+    pantry.some(p => norm(ing).includes(norm(p)) || norm(p).includes(norm(ing)))
+  );
+  return {count: have.length, total: recipe.ingredients.length, has: have};
+}
+
+function renderChips(){
+  if(pantry.length === 0){
+    chipRow.innerHTML = '<span class="chip-empty-hint">Your pantry is empty — add an ingredient, or just browse every card below.</span>';
+    return;
+  }
+  chipRow.innerHTML = pantry.map((p,i)=>
+    `<span class="chip">${escapeHtml(p)}<button data-i="${i}" aria-label="Remove ${escapeHtml(p)}">×</button></span>`
+  ).join("");
+  chipRow.querySelectorAll("button").forEach(b=>{
+    b.addEventListener("click", ()=> removeIngredient(parseInt(b.dataset.i)));
+  });
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render(){
+  renderChips();
+
+  let list = RECIPES.filter(r=>{
+    if(activeCuisine !== "all" && r.cuisine !== activeCuisine) return false;
+    if(activeDiet !== "all" && r.diet !== activeDiet) return false;
+    return true;
+  });
+
+  list = list.map(r => ({...r, _match: matchInfo(r)}));
+
+  if(sortMode === "match"){
+    list.sort((a,b)=> b._match.count - a._match.count || a.time - b.time);
+  } else if(sortMode === "time"){
+    list.sort((a,b)=> a.time - b.time);
+  } else if(sortMode === "az"){
+    list.sort((a,b)=> a.name.localeCompare(b.name));
+  }
+
+  resultCount.innerHTML = `Showing <b>${list.length}</b> of ${RECIPES.length} recipe cards`;
+
+  if(list.length === 0){
+    grid.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 60 60"><use href="#ic-pot"/></svg>
+        <h3>Empty shelf</h3>
+        <p>No cards match this combination. Try clearing a filter.</p>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(r=>{
+    const m = r._match;
+    let ribbonClass = "none", ribbonText = "Browse recipe";
+    if(pantry.length > 0){
+      if(m.count === m.total){ ribbonClass = "full"; ribbonText = `Uses all ${m.total} ingredients you have`; }
+      else if(m.count > 0){ ribbonClass = "partial"; ribbonText = `Uses ${m.count} of ${m.total} · ${m.total-m.count} to buy`; }
+      else { ribbonClass = "none"; ribbonText = `Uses 0 of ${m.total} you have`; }
+    }
+    return `
+      <article class="card" data-id="${r.id}">
+        <span class="punch"></span>
+        <div class="card-top"><span class="card-id">No. ${r.id}</span><span class="card-id">${r.diet}</span></div>
+        <div class="card-icon"><svg viewBox="0 0 60 60"><use href="#${r.icon}"/></svg></div>
+        <h3>${r.name}</h3>
+        <div class="card-meta"><span>${r.time} min</span><span>·</span><span>${r.servings} servings</span><span>·</span><span>${r.cuisine}</span></div>
+        <div class="card-tags">${r.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>
+        <div class="match-ribbon ${ribbonClass}">${ribbonText}</div>
+      </article>`;
+  }).join("");
+
+  grid.querySelectorAll(".card").forEach(card=>{
+    card.addEventListener("click", ()=> openModal(card.dataset.id));
+  });
+}
+
+function openModal(id){
+  const r = RECIPES.find(x=>x.id === id);
+  const m = matchInfo(r);
+  const modal = document.getElementById("modalContent");
+  modal.innerHTML = `
+    <button class="modal-close" id="closeModal" aria-label="Close">×</button>
+    <div class="modal-head">
+      <div class="modal-icon"><svg viewBox="0 0 60 60"><use href="#${r.icon}"/></svg></div>
+      <div>
+        <h2>${r.name}</h2>
+      </div>
+    </div>
+    <div class="modal-meta">${r.cuisine} · ${r.diet} · ${r.time} min · serves ${r.servings}</div>
+    <div class="modal-cols">
+      <div>
+        <h4>Ingredients</h4>
+        <ul class="ing-list">
+          ${r.ingredients.map(ing=>{
+            const have = pantry.length > 0 && m.has.includes(ing);
+            return `<li class="${have ? 'have':'missing'}"><span class="dot ${have?'have':'missing'}"></span>${ing}</li>`;
+          }).join("")}
+        </ul>
+      </div>
+      <div>
+        <h4>Method</h4>
+        <ol class="steps">
+          ${r.steps.map(s=>`<li>${s}</li>`).join("")}
+        </ol>
+      </div>
+    </div>
+  `;
+  document.getElementById("overlay").classList.add("show");
+  document.getElementById("closeModal").addEventListener("click", closeModal);
+}
+
+function closeModal(){
+  document.getElementById("overlay").classList.remove("show");
+}
+document.getElementById("overlay").addEventListener("click", e=>{
+  if(e.target.id === "overlay") closeModal();
+});
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape") closeModal();
+});
+
+render();
+</script>
+</body>
+</html>
